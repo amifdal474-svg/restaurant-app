@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Restaurant App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Bienvenue au Restaurant 🍽️</h1>
+
+    <h2>Menu</h2>
+    <ul id="menu"></ul>
+
+    <h2>Passer une commande</h2>
+    <input type="text" id="name" placeholder="Votre nom">
+    <select id="item">
+      <option value="Pizza Margherita">Pizza Margherita</option>
+      <option value="Tacos Viande Hachée">Tacos Viande Hachée</option>
+      <option value="Coca-Cola">Coca-Cola</option>
+    </select>
+    <button onclick="sendOrder()">Commander</button>
+
+    <h3>Localisation (facultatif)</h3>
+    <button onclick="getLocation()">Envoyer ma position</button>
+  </div>
+
+  <script>
+    // عرض المينيو
+    fetch("/menu")
+      .then(res => res.json())
+      .then(data => {
+        const ul = document.getElementById("menu");
+        data.forEach(item => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <img src="${item.img}" alt="${item.name}" class="menu-img">
+            <span class="menu-text">${item.icon} ${item.name} - ${item.price} MAD</span>
+          `;
+          if(item.type === "plat") li.style.backgroundColor = "#fff5f0";
+          if(item.type === "boisson") li.style.backgroundColor = "#e0f7fa";
+          ul.appendChild(li);
+        });
+      });
+
+    // الموقع الافتراضي
+    let locationData = { lat: 33.57, lng: -7.65 };
+
+    function getLocation() {
+      if(navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((position) => {
+          locationData.lat = position.coords.latitude;
+          locationData.lng = position.coords.longitude;
+          alert("Position capturée ✅");
+        });
+      } else {
+        alert("Géolocalisation non supportée");
+      }
+    }
+
+    function sendOrder() {
+      const name = document.getElementById("name").value;
+      const item = document.getElementById("item").value;
+      if (!name) { alert("Merci de mettre votre nom"); return; }
+
+      fetch("/commande", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName: name,
+          items: [item],
+          location: locationData
+        })
+      })
+      .then(res => res.json())
+      .then(data => alert(`✅ ${data.message}\nCommande: ${data.commande.items.join(", ")}`));
+    }
+  </script>
+</body>
+</html>
+
+
+
